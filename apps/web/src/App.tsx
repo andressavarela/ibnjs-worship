@@ -13,6 +13,7 @@ import {
   Music2,
   UsersRound
 } from 'lucide-react'
+import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
 import { apiRequest } from './lib/api.js'
 import { EventsPage } from './features/events/EventsPage.js'
 import { SongsPage } from './features/songs/SongsPage.js'
@@ -31,16 +32,23 @@ type SessionUser = {
   memberships: Membership[]
 }
 type AuthResponse = { token: string; user: SessionUser }
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
 export function App() {
   return (
     <BrowserRouter>
-      <Workspace />
+      {googleClientId ? (
+        <GoogleOAuthProvider clientId={googleClientId}>
+          <Workspace googleEnabled />
+        </GoogleOAuthProvider>
+      ) : (
+        <Workspace googleEnabled={false} />
+      )}
     </BrowserRouter>
   )
 }
 
-function Workspace() {
+function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
   const [token, setToken] = useState(
     () => localStorage.getItem('louveapp:token') ?? ''
   )
@@ -92,7 +100,13 @@ function Workspace() {
   }
 
   if (!token || !user)
-    return <AuthPage onAuthenticated={onAuthenticated} error={sessionError} />
+    return (
+      <AuthPage
+        onAuthenticated={onAuthenticated}
+        error={sessionError}
+        googleEnabled={googleEnabled}
+      />
+    )
   const selectedMinistry = user.memberships.find(
     membership => membership.ministryId === activeMinistry
   )
@@ -105,7 +119,7 @@ function Workspace() {
             <Music2 size={19} />
           </span>
           <span>
-            Louve<span className="brand-light">App</span>
+            IBNJS<span className="brand-light"> Worship</span>
           </span>
         </a>
         <div className="workspace-switch">
@@ -177,7 +191,7 @@ function Workspace() {
               <Music2 size={18} />
             </span>
             <span>
-              Louve<span className="brand-light">App</span>
+              IBNJS<span className="brand-light"> Worship</span>
             </span>
           </a>
           <select
@@ -227,7 +241,7 @@ function Workspace() {
           </Routes>
         )}
         <footer className="page-footer">
-          LouveApp <span>•</span> Gestão de ministérios
+          IBNJS Worship <span>•</span> Gestão de ministérios
         </footer>
       </main>
     </div>
@@ -236,14 +250,48 @@ function Workspace() {
 
 function AuthPage({
   onAuthenticated,
-  error: sessionError
+  error: sessionError,
+  googleEnabled
 }: {
   onAuthenticated: (result: AuthResponse) => void
   error: string
+  googleEnabled: boolean
 }) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [error, setError] = useState(sessionError)
   const [busy, setBusy] = useState(false)
+  const [ministryName, setMinistryName] = useState('')
+
+  async function signInWithGoogle(credential?: string) {
+    if (!credential) {
+      setError('O Google não retornou uma credencial válida.')
+      return
+    }
+    if (mode === 'register' && ministryName.trim().length < 2) {
+      setError('Informe o nome do ministério para criar sua conta.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const result = await apiRequest<AuthResponse>('/auth/google', {
+        method: 'POST',
+        body: {
+          credential,
+          ...(mode === 'register' ? { ministryName: ministryName.trim() } : {})
+        }
+      })
+      onAuthenticated(result)
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Não foi possível entrar com Google.'
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -274,7 +322,7 @@ function AuthPage({
             <Music2 size={19} />
           </span>
           <span>
-            Louve<span className="brand-light">App</span>
+            IBNJS<span className="brand-light"> Worship</span>
           </span>
         </a>
         <p className="eyebrow">Organização que aproxima</p>
@@ -328,6 +376,8 @@ function AuthPage({
                   minLength={2}
                   maxLength={100}
                   placeholder="Ex.: Louvor"
+                  value={ministryName}
+                  onChange={event => setMinistryName(event.target.value)}
                   required
                 />
               </label>
@@ -365,16 +415,44 @@ function AuthPage({
                 : 'Criar conta e ministério'}
           </button>
         </form>
+        <div className="google-auth">
+          <div className="auth-divider">
+            <span>ou continue com</span>
+          </div>
+          {googleEnabled ? (
+            <div className="google-login">
+              <GoogleLogin
+                onSuccess={credentialResponse =>
+                  void signInWithGoogle(credentialResponse.credential)
+                }
+                onError={() =>
+                  setError('Não foi possível autenticar com Google.')
+                }
+                text="continue_with"
+                shape="rectangular"
+                theme="outline"
+                size="large"
+                locale="pt-BR"
+                width="360"
+                useOneTap={false}
+              />
+            </div>
+          ) : (
+            <p className="google-config-note">
+              Login Google ainda não foi configurado para este ambiente.
+            </p>
+          )}
+        </div>
         <p className="auth-footnote">
           Acesso por ministério com permissões específicas para cada integrante.
         </p>
       </section>
-      <aside className="auth-art" aria-label="LouveApp">
+      <aside className="auth-art" aria-label="IBNJS Worship">
         <div className="art-mark">
           <Music2 size={26} />
         </div>
         <div>
-          <span className="art-kicker">LOUVEAPP</span>
+          <span className="art-kicker">IBNJS WORSHIP</span>
           <p>
             Uma equipe.
             <br />

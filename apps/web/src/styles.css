@@ -615,6 +615,37 @@ p {
   border-bottom-color: var(--forest);
   color: var(--forest);
 }
+.google-auth {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+.google-login {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #8a938d;
+  font-size: 11px;
+}
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+  content: '';
+}
+.google-config-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
 .auth-form {
   display: grid;
   gap: 15px;
@@ -671,7 +702,7 @@ p {
   cursor: wait;
 }
 .auth-footnote {
-  margin: 25px 0 0;
+  margin: 18px 0 0;
   color: #8a938d;
   font-size: 11px;
   line-height: 1.6;
