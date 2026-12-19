@@ -150,11 +150,11 @@ model EventAssignment {
   id           String             @id @default(uuid()) @db.Uuid
   eventId      String             @db.Uuid
   membershipId String             @db.Uuid
-  skillId      String             @db.Uuid
+  skillId      String?            @db.Uuid
   status       AssignmentStatus   @default(PENDING)
   event        Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
   membership   MinistryMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
-  skill        Skill              @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  skill        Skill?             @relation(fields: [skillId], references: [id], onDelete: SetNull)
 
   @@unique([eventId, membershipId, skillId])
   @@index([eventId, status])

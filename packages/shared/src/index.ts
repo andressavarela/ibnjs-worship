@@ -92,6 +92,8 @@ export const createEventSchema = z.object({
   startsAt: z.string().datetime(),
   location: z.string().trim().max(160).optional(),
   status: eventStatusSchema.default('DRAFT'),
+  songIds: z.array(z.string().uuid()).min(1).max(100).refine((ids) => new Set(ids).size === ids.length, 'Não repita músicas no setlist.'),
+  memberIds: z.array(z.string().uuid()).min(1).max(100).refine((ids) => new Set(ids).size === ids.length, 'Não repita participantes.'),
 });
 
 export type MinistryRole = z.infer<typeof ministryRoleSchema>;

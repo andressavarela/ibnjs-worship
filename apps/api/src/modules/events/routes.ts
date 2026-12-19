@@ -23,8 +23,53 @@ export async function eventRoutes(app: FastifyInstance) {
 
   app.post('/', { preHandler: [authenticate, requireMinistry('events:write')] }, async (request, reply) => {
     const input = createEventSchema.parse(request.body);
+    const ministryId = ministryIdFrom(request);
+    const [songs, members] = await Promise.all([
+      prisma.song.findMany({
+        where: { id: { in: input.songIds }, ministryId },
+        select: { id: true },
+      }),
+      prisma.ministryMembership.findMany({
+        where: {
+          id: { in: input.memberIds },
+          ministryId,
+          status: 'ACTIVE',
+          role: { not: 'READ_ONLY' },
+        },
+        select: { id: true, skills: { select: { skillId: true } } },
+      }),
+    ]);
+    if (songs.length !== input.songIds.length) {
+      return reply.code(400).send({ error: 'Uma ou mais músicas não pertencem a esta equipe.' });
+    }
+    if (members.length !== input.memberIds.length) {
+      return reply.code(400).send({ error: 'Selecione somente integrantes ativos desta equipe.' });
+    }
     const event = await prisma.event.create({
-      data: { ...input, startsAt: new Date(input.startsAt), ministryId: ministryIdFrom(request) },
+      data: {
+        title: input.title,
+        startsAt: new Date(input.startsAt),
+        location: input.location,
+        status: input.status,
+        ministryId,
+        setlist: {
+          create: input.songIds.map((songId, index) => ({
+            position: index + 1,
+            song: { connect: { id: songId } },
+          })),
+        },
+        assignments: {
+          create: members.map(member => ({
+            status: 'PENDING',
+            membership: { connect: { id: member.id } },
+            ...(member.skills[0] ? { skill: { connect: { id: member.skills[0].skillId } } } : {}),
+          })),
+        },
+      },
+      include: {
+        setlist: { include: { song: true }, orderBy: { position: 'asc' } },
+        assignments: { include: { membership: { include: { user: true } }, skill: true } },
+      },
     });
     return reply.code(201).send(event);
   });

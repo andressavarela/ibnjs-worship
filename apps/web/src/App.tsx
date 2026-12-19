@@ -120,6 +120,9 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
   const canWriteSongs =
     selectedMinistry?.status === 'ACTIVE' &&
     ['ADMIN', 'LEADER'].includes(selectedMinistry.role)
+  const canWriteEvents =
+    selectedMinistry?.status === 'ACTIVE' &&
+    ['ADMIN', 'LEADER'].includes(selectedMinistry.role)
 
   return (
     <div className="app-shell">
@@ -251,6 +254,7 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
                   <EventsPage
                     token={googleCredential}
                     ministryId={activeMinistry}
+                    canWrite={canWriteEvents}
                   />
                 ) : (
                   <Navigate to="/admin" replace />

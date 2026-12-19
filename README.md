@@ -42,3 +42,7 @@ Pesquise por título ou artista e alterne a ordenação alfabética A–Z/Z–A.
 - `packages/shared`: schemas Zod e tipos usados pela API e web.
 
 O primeiro acesso com Google pode criar uma equipe e conceder papel de administrador. Chamadas protegidas enviam o ID token Google como Bearer e a equipe ativa em `x-ministry-id`; a API verifica identidade, estado da associação e permissão em cada requisição. Arquivos de cifra/partitura PDF, DOC e DOCX são armazenados no Postgres com limite de 3 MB por arquivo; planeje a cota do banco de acordo com o uso. Verifique a disponibilidade da API em `/api/health` antes de testar o login.
+
+## Repertório portátil
+
+A lista pode ser pesquisada por título/artista e ordenada A–Z ou Z–A. YouTube e Spotify são referências independentes e opcionais; links adicionais também são aceitos. **Exportar JSON** inclui todas as músicas da equipe e cifra/partitura anexada em base64. O arquivo segue o formato `ibnjs-worship-song-library`, versão `1`; **Importar JSON** valida esse formato e cadastra cada música na equipe ativa. Como os arquivos são limitados a 3 MB e enviados um por requisição, a interface informa se a importação parou após algum item.
