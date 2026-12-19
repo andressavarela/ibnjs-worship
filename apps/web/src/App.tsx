@@ -320,7 +320,8 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
           </Routes>
         )}
         <footer className="page-footer">
-          IBNJS Worship <span>•</span> Gestão de equipes
+          IBNJS Worship <span>•</span> Gestão de equipes de louvor{' '}
+          <span>•</span> Igreja Batista Nova Jerusalém Santos
         </footer>
       </main>
     </div>
