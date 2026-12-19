@@ -13,7 +13,18 @@ export async function authenticate(request: FastifyRequest) {
     select: { id: true },
   });
   if (!user) throw Object.assign(new Error('Conta Google não cadastrada.'), { statusCode: 401 });
-  request.authUser = { sub: user.id };
+  request.authUser = { sub: user.id, email: payload.email };
+}
+
+export function isGlobalAdminEmail(email: string): boolean {
+  const allowedEmail = (process.env.GLOBAL_ADMIN_EMAIL ?? 'andressaavarela@gmail.com').trim().toLowerCase();
+  return email.trim().toLowerCase() === allowedEmail;
+}
+
+export async function requireGlobalAdmin(request: FastifyRequest) {
+  if (!isGlobalAdminEmail(request.authUser.email)) {
+    throw Object.assign(new Error('Acesso exclusivo à administração global.'), { statusCode: 403 });
+  }
 }
 
 export function ministryIdFrom(request: FastifyRequest): string {

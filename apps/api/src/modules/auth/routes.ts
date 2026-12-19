@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { googleLoginSchema } from '@ibnjs-worship/shared';
 import { prisma } from '../../lib/prisma.js';
-import { authenticate } from '../../lib/auth.js';
+import { authenticate, isGlobalAdminEmail } from '../../lib/auth.js';
 import { verifyGoogleCredential } from '../../lib/google.js';
 
 export async function authRoutes(app: FastifyInstance) {
@@ -54,6 +54,15 @@ export async function authRoutes(app: FastifyInstance) {
           },
           select: selectUser,
         });
+      } else if (isGlobalAdminEmail(payload.email)) {
+        user = await prisma.user.create({
+          data: {
+            name: payload.name || payload.email.split('@')[0],
+            email: payload.email,
+            googleId: payload.sub,
+          },
+          select: selectUser,
+        });
       } else {
         return reply.code(400).send({ error: 'Escolha uma equipe existente ou crie uma nova equipe para continuar.' });
       }
@@ -67,16 +76,19 @@ export async function authRoutes(app: FastifyInstance) {
       });
       user = await prisma.user.findUnique({ where: { id: user.id }, select: selectUser });
     }
-    if (!user?.memberships.length) {
+    if (!user || (!user.memberships.length && !isGlobalAdminEmail(payload.email))) {
       return reply.code(409).send({ error: 'Esta conta ainda não tem acesso a uma equipe. Solicite acesso ou crie uma equipe.' });
     }
-    return reply.code(user.memberships.some((membership) => membership.status === 'PENDING') ? 202 : 200).send({ user });
+    return reply.code(user.memberships.some((membership) => membership.status === 'PENDING') ? 202 : 200).send({
+      user: { ...user, isGlobalAdmin: isGlobalAdminEmail(payload.email) },
+    });
   });
 
   app.get('/me', { preHandler: authenticate }, async (request) => {
-    return prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { id: request.authUser.sub },
       select: { id: true, name: true, email: true, memberships: { where: { status: { not: 'BLOCKED' } }, select: { ministryId: true, role: true, status: true, ministry: { select: { name: true } } } } },
     });
+    return user ? { ...user, isGlobalAdmin: isGlobalAdminEmail(request.authUser.email) } : null;
   });
 }

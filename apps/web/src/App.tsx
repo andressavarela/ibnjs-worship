@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   LogOut,
   Music2,
+  ShieldCheck,
   UsersRound
 } from 'lucide-react'
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
@@ -19,6 +20,7 @@ import { EventsPage } from './features/events/EventsPage.js'
 import { SongsPage } from './features/songs/SongsPage.js'
 import { MembersPage } from './features/members/MembersPage.js'
 import { MinistriesPage } from './features/ministries/MinistriesPage.js'
+import { AdminPage } from './features/admin/AdminPage.js'
 
 type Membership = {
   ministryId: string
@@ -30,6 +32,7 @@ type SessionUser = {
   id: string
   name: string
   email: string
+  isGlobalAdmin: boolean
   memberships: Membership[]
 }
 type AuthResponse = { user: SessionUser }
@@ -164,6 +167,12 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
             <LayoutGrid size={18} />
             Equipes
           </NavLink>
+          {user.isGlobalAdmin && (
+            <NavLink to="/admin">
+              <ShieldCheck size={18} />
+              Administração global
+            </NavLink>
+          )}
         </nav>
         <div className="sidebar-bottom">
           <div className="profile-chip">
@@ -227,7 +236,7 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
             </span>
           </div>
         )}
-        {!selectedMinistry ? (
+        {!selectedMinistry && !user.isGlobalAdmin ? (
           <div className="page-content">
             <p className="notice">
               Sua conta ainda não está vinculada a uma equipe.
@@ -238,10 +247,14 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
             <Route
               path="/events"
               element={
-                <EventsPage
-                  token={googleCredential}
-                  ministryId={activeMinistry}
-                />
+                selectedMinistry ? (
+                  <EventsPage
+                    token={googleCredential}
+                    ministryId={activeMinistry}
+                  />
+                ) : (
+                  <Navigate to="/admin" replace />
+                )
               }
             />
             <Route
@@ -281,7 +294,29 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
                 />
               }
             />
-            <Route path="*" element={<Navigate to="/events" replace />} />
+            <Route
+              path="/admin"
+              element={
+                user.isGlobalAdmin ? (
+                  <AdminPage token={googleCredential} />
+                ) : (
+                  <Navigate to="/events" replace />
+                )
+              }
+            />
+            <Route
+              path="*"
+              element={
+                <Navigate
+                  to={
+                    user.isGlobalAdmin && !selectedMinistry
+                      ? '/admin'
+                      : '/events'
+                  }
+                  replace
+                />
+              }
+            />
           </Routes>
         )}
         <footer className="page-footer">
@@ -508,7 +543,7 @@ function AuthPage({
         <div>
           <span className="art-kicker">IBNJS WORSHIP</span>
           <p>
-            Uma equipe.
+            Um corpo.
             <br />
             Um só propósito.
           </p>

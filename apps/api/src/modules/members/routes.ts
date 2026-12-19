@@ -2,9 +2,53 @@ import type { FastifyInstance } from 'fastify';
 import { createMemberSchema, membershipAccessSchema } from '@ibnjs-worship/shared';
 import { prisma } from '../../lib/prisma.js';
 import { authenticate, ministryIdFrom } from '../../lib/auth.js';
+import { requireGlobalAdmin } from '../../lib/auth.js';
 import { requireMinistry } from '../../middleware/ministry-authorization.js';
 
 export async function memberRoutes(app: FastifyInstance) {
+  app.get('/admin', { preHandler: [authenticate, requireGlobalAdmin] }, async () => {
+    return prisma.ministryMembership.findMany({
+      select: {
+        id: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        user: { select: { id: true, name: true, email: true } },
+        ministry: { select: { id: true, name: true } },
+      },
+      orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+    });
+  });
+
+  app.patch<{ Params: { membershipId: string } }>('/admin/:membershipId/access', { preHandler: [authenticate, requireGlobalAdmin] }, async (request, reply) => {
+    const { membershipId } = request.params;
+    const input = membershipAccessSchema.parse(request.body);
+    const membership = await prisma.ministryMembership.findUnique({ where: { id: membershipId } });
+    if (!membership) return reply.code(404).send({ error: 'Associação não encontrada.' });
+    if (input.action === 'BLOCK' && membership.role === 'ADMIN' && membership.status === 'ACTIVE') {
+      const admins = await prisma.ministryMembership.count({ where: { ministryId: membership.ministryId, role: 'ADMIN', status: 'ACTIVE' } });
+      if (admins <= 1) return reply.code(409).send({ error: 'A equipe precisa manter ao menos um administrador ativo.' });
+    }
+    return prisma.ministryMembership.update({
+      where: { id: membershipId },
+      data: input.action === 'APPROVE'
+        ? { status: 'ACTIVE', role: input.role ?? 'MUSICIAN' }
+        : { status: 'BLOCKED' },
+      select: { id: true, role: true, status: true, user: { select: { id: true, name: true, email: true } }, ministry: { select: { id: true, name: true } } },
+    });
+  });
+
+  app.delete<{ Params: { membershipId: string } }>('/admin/:membershipId', { preHandler: [authenticate, requireGlobalAdmin] }, async (request, reply) => {
+    const membership = await prisma.ministryMembership.findUnique({ where: { id: request.params.membershipId } });
+    if (!membership) return reply.code(404).send({ error: 'Associação não encontrada.' });
+    if (membership.role === 'ADMIN' && membership.status === 'ACTIVE') {
+      const admins = await prisma.ministryMembership.count({ where: { ministryId: membership.ministryId, role: 'ADMIN', status: 'ACTIVE' } });
+      if (admins <= 1) return reply.code(409).send({ error: 'A equipe precisa manter ao menos um administrador ativo.' });
+    }
+    await prisma.ministryMembership.delete({ where: { id: membership.id } });
+    return reply.code(204).send();
+  });
+
   app.get('/', { preHandler: [authenticate, requireMinistry('members:read')] }, async (request) => {
     return prisma.ministryMembership.findMany({
       where: { ministryId: ministryIdFrom(request) },

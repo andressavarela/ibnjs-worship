@@ -610,6 +610,131 @@ p {
 .ministry-icon {
   border-radius: 7px;
 }
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.admin-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--gold);
+  color: var(--forest);
+}
+.admin-tabs button span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.admin-list {
+  display: grid;
+  gap: 10px;
+}
+.admin-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper);
+}
+.admin-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.admin-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--forest);
+}
+.admin-card-title {
+  display: grid;
+  flex: 1;
+  min-width: 150px;
+  gap: 3px;
+}
+.admin-card-title strong {
+  color: var(--forest);
+  font-size: 13px;
+}
+.admin-card-title small,
+.admin-card-meta {
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.admin-current-admins {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+}
+.admin-current-admins strong {
+  color: var(--forest);
+  font-size: 11px;
+}
+.admin-actions,
+.admin-rename-form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.admin-rename-form label {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 5px;
+  color: var(--forest);
+  font-size: 11px;
+  font-weight: 600;
+}
+.admin-rename-form input,
+.admin-user-row select {
+  min-height: 34px;
+  max-width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--forest);
+  font: inherit;
+  font-size: 11px;
+}
+.admin-user-row {
+  display: grid;
+  grid-template-columns: 40px minmax(150px, 1fr) auto minmax(130px, auto) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 5px;
+  border-bottom: 1px solid var(--line);
+}
+.admin-user-row .admin-card-title {
+  min-width: 0;
+}
+.admin-user-row .admin-actions {
+  justify-content: flex-end;
+}
 .page-footer {
   padding: 17px 24px;
   border-top: 1px solid var(--line);
@@ -791,6 +916,93 @@ p {
   border-radius: 5px;
   background: var(--paper);
 }
+.song-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.song-search {
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--muted);
+}
+.song-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--forest);
+  font: inherit;
+  font-size: 12px;
+}
+.song-search input::placeholder {
+  color: var(--muted);
+}
+.file-import-action {
+  position: relative;
+  overflow: hidden;
+}
+.file-import-action input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.file-import-action input:disabled {
+  cursor: wait;
+}
+.additional-links {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.additional-links > strong {
+  color: var(--forest);
+  font-size: 11px;
+}
+.additional-link-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.75fr) minmax(110px, 1fr) minmax(
+      140px,
+      1.4fr
+    ) 34px;
+  align-items: center;
+  gap: 6px;
+}
+.additional-link-row select,
+.additional-link-row input {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--forest);
+  font: inherit;
+  font-size: 11px;
+}
+.add-reference-button {
+  grid-column: 1 / -1;
+  width: fit-content;
+}
 .song-create-form label {
   display: grid;
   align-content: start;
@@ -948,7 +1160,7 @@ p {
     bottom: 0;
     left: 0;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
     gap: 0;
     padding: 6px 4px max(6px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
@@ -1002,6 +1214,13 @@ p {
   .song-create-form {
     grid-template-columns: minmax(0, 1fr);
   }
+  .additional-link-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
+  }
+  .additional-link-row input[type='url'] {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
 }
 @media (max-width: 520px) {
   .event-row {
@@ -1041,6 +1260,23 @@ p {
   }
   .member-actions {
     width: 100%;
+    margin-left: 49px;
+  }
+  .admin-user-row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .admin-user-row > select,
+  .admin-user-row > .admin-actions {
+    grid-column: 2 / -1;
+  }
+  .admin-user-row > .admin-actions {
+    justify-content: flex-start;
+  }
+  .admin-card-heading {
+    flex-wrap: wrap;
+  }
+  .admin-card-heading .count-stamp {
     margin-left: 49px;
   }
   .ministry-row {

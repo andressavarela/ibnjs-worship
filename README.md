@@ -8,7 +8,7 @@ O build de produção acontece na Vercel ou no GitHub Actions; nenhum build loca
 
 Crie dois projetos apontando para este repositório:
 
-- **ibnjs-worship-api**: Root Directory `apps/api`; habilite acesso a arquivos fora do diretório raiz. Configure `DATABASE_URL`, `DIRECT_URL`, `GOOGLE_CLIENT_ID` e `CORS_ORIGIN`.
+- **ibnjs-worship-api**: Root Directory `apps/api`; habilite acesso a arquivos fora do diretório raiz. Configure `DATABASE_URL`, `DIRECT_URL`, `GOOGLE_CLIENT_ID` e `CORS_ORIGIN`. `GLOBAL_ADMIN_EMAIL` é opcional e por padrão é `andressaavarela@gmail.com`.
 - **ibnjs-worship-web**: Root Directory `apps/web`. Configure `VITE_GOOGLE_CLIENT_ID`; o rewrite de `/api/*` encaminha chamadas para `https://ibnjs-worship-api.vercel.app/api/*`.
 
 O browser usa `/api` no próprio domínio: Vite encaminha para `http://localhost:3000` localmente e a Vercel encaminha para `ibnjs-worship-api.vercel.app` em produção. Se o domínio Vercel da API for diferente, atualize `apps/web/vercel.json` e publique novamente. Para acessos diretos ao domínio da API, configure `CORS_ORIGIN` com o domínio exato da web e `http://localhost:5173`; origins Preview do projeto `ibnjs-worship-web` também são permitidas.
@@ -27,7 +27,13 @@ O login usa Google Identity Services e não exige um provedor pago. No Google Cl
 
 Usuários existentes podem vincular a conta Google pelo mesmo e-mail verificado. No primeiro acesso, **Criar equipe** cria uma equipe com papel de administrador; **Solicitar acesso** cria uma associação pendente na equipe escolhida com papel somente leitura. Enquanto pendente, a pessoa pode consultar a agenda, sem ver setlist/repertório. Um administrador pode aprovar como músico, bloquear ou remover a associação. Aplique também a migration `20261219030000_membership_access_and_song_files` pelo workflow manual **Database migrations**.
 
+A conta Google verificada `andressaavarela@gmail.com` é administradora global: pode renomear/apagar equipes e gerenciar associações de todas as equipes em **Administração global**. É possível substituir esse e-mail configurando `GLOBAL_ADMIN_EMAIL` no backend.
+
 O ID token Google fica somente em memória enquanto a aba está aberta e é validado pela API em cada requisição. Senhas não são coletadas nem armazenadas; tokens não são gravados no banco, `localStorage`, `sessionStorage` ou cookies. Ao recarregar ou fechar a aba, a pessoa precisa autenticar novamente. O banco conserva apenas o ID Google (`sub`), nome e e-mail necessários para identificar a conta.
+
+## Repertório
+
+Pesquise por título ou artista e alterne a ordenação alfabética A–Z/Z–A. YouTube e Spotify são campos de referência separados e opcionais; links adicionais também podem ser incluídos. Na interface, **Exportar JSON** baixa o catálogo completo no formato versionado `ibnjs-worship-song-library` (versão 1), incluindo links e cifras/partituras anexadas em base64. **Importar JSON** aceita esse formato e cadastra as músicas na equipe ativa; as músicas são enviadas uma a uma, então, se uma entrada falhar, a interface informa quantas já foram importadas.
 
 ## Estrutura
 

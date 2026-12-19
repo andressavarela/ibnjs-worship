@@ -11,6 +11,7 @@ import { eventRoutes } from './modules/events/routes.js';
 
 export async function buildApp() {
   const app = Fastify({
+    bodyLimit: 5 * 1024 * 1024,
     logger: process.env.NODE_ENV !== 'test'
       ? { redact: ['req.headers.authorization', 'req.headers.Authorization'] }
       : false,
