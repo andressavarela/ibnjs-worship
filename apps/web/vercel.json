@@ -1,0 +1,6 @@
+{
+  "buildCommand": "pnpm --dir ../.. --filter @louveapp/shared build && pnpm --dir ../.. --filter @louveapp/web build",
+  "installCommand": "pnpm --dir ../.. install --frozen-lockfile",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

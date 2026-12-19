@@ -1,0 +1,174 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum MinistryRole {
+  ADMIN
+  LEADER
+  MUSICIAN
+  VISITOR
+}
+
+enum AssignmentStatus {
+  CONFIRMED
+  PENDING
+  DECLINED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum SongLinkType {
+  CHORDS
+  LYRICS
+  VIDEO
+  AUDIO
+  OTHER
+}
+
+model User {
+  id           String                @id @default(uuid()) @db.Uuid
+  name         String
+  email        String                @unique
+  passwordHash String
+  memberships  MinistryMembership[]
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+}
+
+model Ministry {
+  id          String                @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String                @unique
+  memberships MinistryMembership[]
+  skills      Skill[]
+  songs       Song[]
+  events      Event[]
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+}
+
+model MinistryMembership {
+  id          String             @id @default(uuid()) @db.Uuid
+  userId      String             @db.Uuid
+  ministryId  String             @db.Uuid
+  role        MinistryRole       @default(MUSICIAN)
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ministry    Ministry           @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  skills      MemberSkill[]
+  assignments EventAssignment[]
+  createdAt   DateTime           @default(now())
+
+  @@unique([userId, ministryId])
+  @@index([ministryId, role])
+}
+
+model Skill {
+  id          String        @id @default(uuid()) @db.Uuid
+  ministryId  String        @db.Uuid
+  name        String
+  ministry    Ministry      @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  members     MemberSkill[]
+  assignments EventAssignment[]
+
+  @@unique([ministryId, name])
+}
+
+model MemberSkill {
+  membershipId String             @db.Uuid
+  skillId      String             @db.Uuid
+  membership   MinistryMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  skill        Skill              @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, skillId])
+}
+
+model Song {
+  id              String       @id @default(uuid()) @db.Uuid
+  ministryId      String       @db.Uuid
+  title           String
+  artist          String?
+  key             String?
+  bpm             Int?
+  durationSeconds Int?
+  tags            String[]     @default([])
+  ministry        Ministry     @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  links           SongLink[]
+  setlistItems    SetlistItem[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([ministryId, title])
+}
+
+model SongLink {
+  id     String       @id @default(uuid()) @db.Uuid
+  songId String       @db.Uuid
+  type   SongLinkType
+  url    String
+  label  String?
+  song   Song         @relation(fields: [songId], references: [id], onDelete: Cascade)
+}
+
+model Event {
+  id          String              @id @default(uuid()) @db.Uuid
+  ministryId  String              @db.Uuid
+  title       String
+  startsAt    DateTime
+  location    String?
+  status      EventStatus         @default(DRAFT)
+  ministry    Ministry            @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  assignments EventAssignment[]
+  setlist     SetlistItem[]
+  schedule    EventScheduleItem[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([ministryId, startsAt])
+}
+
+model EventAssignment {
+  id           String             @id @default(uuid()) @db.Uuid
+  eventId      String             @db.Uuid
+  membershipId String             @db.Uuid
+  skillId      String             @db.Uuid
+  status       AssignmentStatus   @default(PENDING)
+  event        Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  membership   MinistryMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  skill        Skill              @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, membershipId, skillId])
+  @@index([eventId, status])
+}
+
+model SetlistItem {
+  id       String @id @default(uuid()) @db.Uuid
+  eventId  String @db.Uuid
+  songId   String @db.Uuid
+  position Int
+  event    Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  song     Song   @relation(fields: [songId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, position])
+}
+
+model EventScheduleItem {
+  id       String   @id @default(uuid()) @db.Uuid
+  eventId  String   @db.Uuid
+  position Int
+  startsAt DateTime?
+  title    String
+  event    Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, position])
+}

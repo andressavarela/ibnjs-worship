@@ -1,0 +1,15 @@
+{
+  "name": "louveapp",
+  "private": true,
+  "packageManager": "pnpm@9.15.5",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev": "pnpm --parallel --filter @louveapp/api --filter @louveapp/web dev",
+    "db:generate": "pnpm --filter @louveapp/api prisma:generate",
+    "db:migrate": "pnpm --filter @louveapp/api prisma:migrate",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
