@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { createMemberSchema } from '@louveapp/shared';
+import { createMemberSchema } from '@ibnjs-worship/shared';
 import { prisma } from '../../lib/prisma.js';
 import { authenticate, ministryIdFrom } from '../../lib/auth.js';
 import { requireMinistry } from '../../middleware/ministry-authorization.js';
@@ -17,7 +17,7 @@ export async function memberRoutes(app: FastifyInstance) {
     const input = createMemberSchema.parse(request.body);
     const ministryId = ministryIdFrom(request);
     const actor = await prisma.ministryMembership.findUnique({
-      where: { userId_ministryId: { userId: request.user.sub, ministryId } },
+      where: { userId_ministryId: { userId: request.authUser.sub, ministryId } },
       select: { role: true },
     });
     if ((input.role === 'ADMIN' || input.role === 'LEADER') && actor?.role !== 'ADMIN') {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
   Navigate,
@@ -31,7 +31,7 @@ type SessionUser = {
   email: string
   memberships: Membership[]
 }
-type AuthResponse = { token: string; user: SessionUser }
+type AuthResponse = { user: SessionUser }
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
 export function App() {
@@ -49,28 +49,13 @@ export function App() {
 }
 
 function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
-  const [token, setToken] = useState(
-    () => localStorage.getItem('louveapp:token') ?? ''
-  )
+  const [googleCredential, setGoogleCredential] = useState('')
   const [user, setUser] = useState<SessionUser | null>(null)
-  const [activeMinistry, setActiveMinistry] = useState(
-    () => localStorage.getItem('louveapp:ministry') ?? ''
-  )
-  const [sessionError, setSessionError] = useState('')
+  const [activeMinistry, setActiveMinistry] = useState('')
 
   useEffect(() => {
-    if (!token) return
-    apiRequest<SessionUser>('/auth/me', { token })
-      .then(result => {
-        setUser(result)
-        setSessionError('')
-      })
-      .catch(() => {
-        localStorage.removeItem('louveapp:token')
-        setToken('')
-        setUser(null)
-      })
-  }, [token])
+    localStorage.removeItem('ibnjs-worship:token')
+  }, [])
 
   useEffect(() => {
     if (
@@ -83,27 +68,22 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
     }
   }, [user, activeMinistry])
 
-  function onAuthenticated(result: AuthResponse) {
-    localStorage.setItem('louveapp:token', result.token)
-    setToken(result.token)
+  function onAuthenticated(result: AuthResponse, credential: string) {
+    setGoogleCredential(credential)
     setUser(result.user)
     setActiveMinistry(result.user.memberships[0]?.ministryId ?? '')
-    setSessionError('')
   }
 
   function signOut() {
-    localStorage.removeItem('louveapp:token')
-    localStorage.removeItem('louveapp:ministry')
-    setToken('')
+    setGoogleCredential('')
     setUser(null)
     setActiveMinistry('')
   }
 
-  if (!token || !user)
+  if (!googleCredential || !user)
     return (
       <AuthPage
         onAuthenticated={onAuthenticated}
-        error={sessionError}
         googleEnabled={googleEnabled}
       />
     )
@@ -127,10 +107,7 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
           <select
             aria-label="Selecionar ministério"
             value={activeMinistry}
-            onChange={event => {
-              setActiveMinistry(event.target.value)
-              localStorage.setItem('louveapp:ministry', event.target.value)
-            }}
+            onChange={event => setActiveMinistry(event.target.value)}
           >
             {user.memberships.map(membership => (
               <option key={membership.ministryId} value={membership.ministryId}>
@@ -197,10 +174,7 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
           <select
             aria-label="Selecionar ministério"
             value={activeMinistry}
-            onChange={event => {
-              setActiveMinistry(event.target.value)
-              localStorage.setItem('louveapp:ministry', event.target.value)
-            }}
+            onChange={event => setActiveMinistry(event.target.value)}
           >
             {user.memberships.map(membership => (
               <option key={membership.ministryId} value={membership.ministryId}>
@@ -219,22 +193,38 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
           <Routes>
             <Route
               path="/events"
-              element={<EventsPage token={token} ministryId={activeMinistry} />}
+              element={
+                <EventsPage
+                  token={googleCredential}
+                  ministryId={activeMinistry}
+                />
+              }
             />
             <Route
               path="/songs"
-              element={<SongsPage token={token} ministryId={activeMinistry} />}
+              element={
+                <SongsPage
+                  token={googleCredential}
+                  ministryId={activeMinistry}
+                />
+              }
             />
             <Route
               path="/members"
               element={
-                <MembersPage token={token} ministryId={activeMinistry} />
+                <MembersPage
+                  token={googleCredential}
+                  ministryId={activeMinistry}
+                />
               }
             />
             <Route
               path="/ministries"
               element={
-                <MinistriesPage token={token} ministryId={activeMinistry} />
+                <MinistriesPage
+                  token={googleCredential}
+                  ministryId={activeMinistry}
+                />
               }
             />
             <Route path="*" element={<Navigate to="/events" replace />} />
@@ -250,15 +240,13 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
 
 function AuthPage({
   onAuthenticated,
-  error: sessionError,
   googleEnabled
 }: {
-  onAuthenticated: (result: AuthResponse) => void
-  error: string
+  onAuthenticated: (result: AuthResponse, credential: string) => void
   googleEnabled: boolean
 }) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
-  const [error, setError] = useState(sessionError)
+  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [ministryName, setMinistryName] = useState('')
 
@@ -281,33 +269,12 @@ function AuthPage({
           ...(mode === 'register' ? { ministryName: ministryName.trim() } : {})
         }
       })
-      onAuthenticated(result)
+      onAuthenticated(result, credential)
     } catch (cause) {
       setError(
         cause instanceof Error
           ? cause.message
           : 'Não foi possível entrar com Google.'
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setBusy(true)
-    setError('')
-    const form = new FormData(event.currentTarget)
-    const body = Object.fromEntries(form.entries())
-    try {
-      const result = await apiRequest<AuthResponse>(
-        mode === 'login' ? '/auth/login' : '/auth/register',
-        { method: 'POST', body }
-      )
-      onAuthenticated(result)
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : 'Não foi possível entrar.'
       )
     } finally {
       setBusy(false)
@@ -356,69 +323,28 @@ function AuthPage({
             Criar ministério
           </button>
         </div>
-        <form className="auth-form" onSubmit={submit}>
-          {mode === 'register' && (
-            <>
-              <label>
-                Seu nome
-                <input
-                  name="name"
-                  autoComplete="name"
-                  minLength={2}
-                  maxLength={100}
-                  required
-                />
-              </label>
-              <label>
-                Nome do ministério
-                <input
-                  name="ministryName"
-                  minLength={2}
-                  maxLength={100}
-                  placeholder="Ex.: Louvor"
-                  value={ministryName}
-                  onChange={event => setMinistryName(event.target.value)}
-                  required
-                />
-              </label>
-            </>
-          )}
-          <label>
-            E-mail
-            <input name="email" type="email" autoComplete="email" required />
-          </label>
-          <label>
-            Senha
-            <input
-              name="password"
-              type="password"
-              autoComplete={
-                mode === 'login' ? 'current-password' : 'new-password'
-              }
-              minLength={mode === 'register' ? 12 : 1}
-              required
-            />
-            {mode === 'register' && (
-              <small>Use pelo menos 12 caracteres.</small>
-            )}
-          </label>
+        {mode === 'register' && (
+          <div className="auth-form">
+            <label>
+              Nome do ministério
+              <input
+                name="ministryName"
+                minLength={2}
+                maxLength={100}
+                placeholder="Ex.: Louvor"
+                value={ministryName}
+                onChange={event => setMinistryName(event.target.value)}
+                required
+              />
+            </label>
+          </div>
+        )}
+        <div className="google-auth">
           {error && (
             <p className="form-error" role="alert">
               {error}
             </p>
           )}
-          <button className="primary-button" disabled={busy}>
-            {busy
-              ? 'Aguarde...'
-              : mode === 'login'
-                ? 'Entrar na conta'
-                : 'Criar conta e ministério'}
-          </button>
-        </form>
-        <div className="google-auth">
-          <div className="auth-divider">
-            <span>ou continue com</span>
-          </div>
           {googleEnabled ? (
             <div className="google-login">
               <GoogleLogin
@@ -439,9 +365,11 @@ function AuthPage({
             </div>
           ) : (
             <p className="google-config-note">
-              Login Google ainda não foi configurado para este ambiente.
+              Login Google indisponível: configure VITE_GOOGLE_CLIENT_ID na
+              Vercel e publique novamente.
             </p>
           )}
+          {busy && <p className="google-config-note">Validando conta...</p>}
         </div>
         <p className="auth-footnote">
           Acesso por ministério com permissões específicas para cada integrante.

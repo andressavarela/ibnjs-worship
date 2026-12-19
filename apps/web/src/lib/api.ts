@@ -1,4 +1,4 @@
-const apiBaseUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api';
+const apiBaseUrl = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/+$/, '');
 
 export type ApiOptions = {
   token?: string;
@@ -13,11 +13,16 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}): Pro
   if (options.ministryId) headers.set('x-ministry-id', options.ministryId);
   if (options.body !== undefined) headers.set('Content-Type', 'application/json');
 
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    });
+  } catch {
+    throw new Error(`Não foi possível conectar à API (${apiBaseUrl}). Confira VITE_API_URL, se a API está publicada e se CORS_ORIGIN inclui o domínio desta web.`);
+  }
   const payload = await response.json().catch(() => null) as { error?: string } | null;
   if (!response.ok) throw new Error(payload?.error ?? `Falha na API (${response.status}).`);
   return payload as T;

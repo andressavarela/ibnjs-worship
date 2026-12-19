@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { MinistryRole } from '@louveapp/shared';
+import type { MinistryRole } from '@ibnjs-worship/shared';
 import { prisma } from '../lib/prisma.js';
 import { ministryIdFrom } from '../lib/auth.js';
 
@@ -14,7 +14,7 @@ export function requireMinistry(permission: string) {
   return async function authorizeMinistry(request: FastifyRequest, _reply: FastifyReply) {
     const ministryId = ministryIdFrom(request);
     const membership = await prisma.ministryMembership.findUnique({
-      where: { userId_ministryId: { userId: request.user.sub, ministryId } },
+      where: { userId_ministryId: { userId: request.authUser.sub, ministryId } },
       select: { role: true },
     });
     const permissions = membership ? rolePermissions[membership.role] : [];

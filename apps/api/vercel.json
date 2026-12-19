@@ -1,5 +1,5 @@
 {
-  "buildCommand": "pnpm --dir ../.. --filter @louveapp/shared build && pnpm --dir ../.. --filter @louveapp/api build",
+  "buildCommand": "pnpm --dir ../.. --filter @ibnjs-worship/shared build && pnpm --dir ../.. --filter @ibnjs-worship/api build",
   "installCommand": "pnpm --dir ../.. install --frozen-lockfile",
   "functions": { "api/index.ts": { "maxDuration": 10 } },
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]

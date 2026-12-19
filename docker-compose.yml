@@ -3,18 +3,18 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: louveapp
-      POSTGRES_USER: louveapp
-      POSTGRES_PASSWORD: louveapp
+      POSTGRES_DB: ibnjs-worship
+      POSTGRES_USER: ibnjs-worship
+      POSTGRES_PASSWORD: ibnjs-worship
     ports:
       - "5432:5432"
     volumes:
-      - louveapp-postgres:/var/lib/postgresql/data
+      - ibnjs-worship-postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U louveapp -d louveapp"]
+      test: ["CMD-SHELL", "pg_isready -U ibnjs-worship -d ibnjs-worship"]
       interval: 5s
       timeout: 3s
       retries: 10
 
 volumes:
-  louveapp-postgres:
+  ibnjs-worship-postgres:

@@ -1,7 +1,19 @@
-import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyRequest } from 'fastify';
+import { verifyGoogleCredential } from './google.js';
+import { prisma } from './prisma.js';
 
-export async function authenticate(request: FastifyRequest, _reply: FastifyReply) {
-  await request.jwtVerify();
+export async function authenticate(request: FastifyRequest) {
+  const authorization = request.headers.authorization;
+  if (!authorization?.startsWith('Bearer ')) {
+    throw Object.assign(new Error('Entre novamente com sua conta Google.'), { statusCode: 401 });
+  }
+  const payload = await verifyGoogleCredential(authorization.slice(7));
+  const user = await prisma.user.findUnique({
+    where: { googleId: payload.sub },
+    select: { id: true },
+  });
+  if (!user) throw Object.assign(new Error('Conta Google não cadastrada.'), { statusCode: 401 });
+  request.authUser = { sub: user.id };
 }
 
 export function ministryIdFrom(request: FastifyRequest): string {

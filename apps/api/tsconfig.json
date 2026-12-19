@@ -4,7 +4,9 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "types": ["node"],
-    "paths": { "@louveapp/shared": ["../../packages/shared/src/index.ts"] },
+    "paths": {
+      "@ibnjs-worship/shared": ["../../packages/shared/src/index.ts"]
+    },
     "noEmit": true
   },
   "include": ["src/**/*.ts", "api/**/*.ts"]

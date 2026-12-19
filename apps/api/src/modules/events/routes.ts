@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { createEventSchema } from '@louveapp/shared';
+import { createEventSchema } from '@ibnjs-worship/shared';
 import { prisma } from '../../lib/prisma.js';
 import { authenticate, ministryIdFrom } from '../../lib/auth.js';
 import { requireMinistry } from '../../middleware/ministry-authorization.js';

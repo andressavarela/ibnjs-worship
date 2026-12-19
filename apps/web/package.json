@@ -1,5 +1,5 @@
 {
-  "name": "@louveapp/web",
+  "name": "@ibnjs-worship/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@louveapp/shared": "workspace:*",
+    "@ibnjs-worship/shared": "workspace:*",
     "@react-oauth/google": "^0.12.2",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",

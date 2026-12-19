@@ -1,5 +1,5 @@
 {
-  "name": "louveapp",
+  "name": "ibnjs-worship",
   "private": true,
   "packageManager": "pnpm@9.15.5",
   "engines": {
@@ -7,9 +7,9 @@
   },
   "scripts": {
     "build": "pnpm -r build",
-    "dev": "pnpm --parallel --filter @louveapp/api --filter @louveapp/web dev",
-    "db:generate": "pnpm --filter @louveapp/api prisma:generate",
-    "db:migrate": "pnpm --filter @louveapp/api prisma:migrate",
+    "dev": "pnpm --parallel --filter @ibnjs-worship/api --filter @ibnjs-worship/web dev",
+    "db:generate": "pnpm --filter @ibnjs-worship/api prisma:generate",
+    "db:migrate": "pnpm --filter @ibnjs-worship/api prisma:migrate",
     "typecheck": "pnpm -r typecheck"
   }
 }
