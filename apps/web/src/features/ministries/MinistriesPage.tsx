@@ -5,13 +5,15 @@ type Ministry = {
   id: string
   name: string
   slug: string
-  role: 'ADMIN' | 'LEADER' | 'MUSICIAN' | 'VISITOR'
+  role: 'ADMIN' | 'LEADER' | 'MUSICIAN' | 'VISITOR' | 'READ_ONLY'
+  status: 'PENDING' | 'ACTIVE'
 }
 const roleLabel = {
   ADMIN: 'Administrador',
   LEADER: 'Líder',
   MUSICIAN: 'Músico',
-  VISITOR: 'Visitante'
+  VISITOR: 'Visitante',
+  READ_ONLY: 'Somente leitura'
 }
 
 export function MinistriesPage({
@@ -31,13 +33,11 @@ export function MinistriesPage({
       <div className="page-heading">
         <div>
           <p className="eyebrow">Governança</p>
-          <h1>Ministérios</h1>
-          <p className="subtitle">
-            Acesso e papel do usuário em cada departamento.
-          </p>
+          <h1>Equipes</h1>
+          <p className="subtitle">Acesso e papel do usuário em cada equipe.</p>
         </div>
       </div>
-      {loading && <p className="notice">Carregando ministérios...</p>}
+      {loading && <p className="notice">Carregando equipes...</p>}
       {error && <p className="notice error">{error}</p>}
       <div className="ministry-grid">
         {ministries?.map(ministry => (
@@ -51,7 +51,9 @@ export function MinistriesPage({
             </div>
             <span className="role-pill">
               <ShieldCheck size={13} />
-              {roleLabel[ministry.role]}
+              {ministry.status === 'PENDING'
+                ? 'Aguardando aprovação'
+                : roleLabel[ministry.role]}
             </span>
           </article>
         ))}

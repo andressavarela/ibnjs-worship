@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import multipart from '@fastify/multipart';
 import { ZodError } from 'zod';
 import { authRoutes } from './modules/auth/routes.js';
 import { ministryRoutes } from './modules/ministries/routes.js';
@@ -13,6 +14,9 @@ export async function buildApp() {
     logger: process.env.NODE_ENV !== 'test'
       ? { redact: ['req.headers.authorization', 'req.headers.Authorization'] }
       : false,
+  });
+  await app.register(multipart, {
+    limits: { fileSize: 3 * 1024 * 1024, files: 1, fields: 8 },
   });
   const allowedOrigins = new Set(process.env.CORS_ORIGIN?.split(',').map((origin) => origin.trim()) ?? []);
   await app.register(cors, {

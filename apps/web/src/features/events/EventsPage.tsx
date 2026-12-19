@@ -54,7 +54,7 @@ export function EventsPage({
       {loading && <p className="notice">Carregando agenda...</p>}
       {error && <p className="notice error">{error}</p>}
       {!loading && !error && !events?.length && (
-        <EmptyState text="Nenhum evento cadastrado neste ministério." />
+        <EmptyState text="Nenhum evento cadastrado nesta equipe." />
       )}
       <div className="event-list">
         {events?.map(event => {

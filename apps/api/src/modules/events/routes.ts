@@ -6,7 +6,7 @@ import { requireMinistry } from '../../middleware/ministry-authorization.js';
 
 export async function eventRoutes(app: FastifyInstance) {
   app.get('/', { preHandler: [authenticate, requireMinistry('events:read')] }, async (request) => {
-    return prisma.event.findMany({
+    const events = await prisma.event.findMany({
       where: { ministryId: ministryIdFrom(request) },
       include: {
         assignments: { include: { membership: { include: { user: { select: { id: true, name: true, email: true } } } }, skill: true } },
@@ -15,6 +15,10 @@ export async function eventRoutes(app: FastifyInstance) {
       },
       orderBy: { startsAt: 'asc' },
     });
+    if (request.ministryAccess?.status === 'PENDING' || request.ministryAccess?.role === 'READ_ONLY') {
+      return events.map(({ setlist: _setlist, ...event }) => ({ ...event, setlist: [] }));
+    }
+    return events;
   });
 
   app.post('/', { preHandler: [authenticate, requireMinistry('events:write')] }, async (request, reply) => {

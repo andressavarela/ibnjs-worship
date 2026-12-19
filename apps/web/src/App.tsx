@@ -23,6 +23,7 @@ import { MinistriesPage } from './features/ministries/MinistriesPage.js'
 type Membership = {
   ministryId: string
   role: string
+  status: 'PENDING' | 'ACTIVE' | 'BLOCKED'
   ministry: { name: string }
 }
 type SessionUser = {
@@ -32,6 +33,14 @@ type SessionUser = {
   memberships: Membership[]
 }
 type AuthResponse = { user: SessionUser }
+type PublicMinistry = { id: string; name: string }
+const roleLabel: Record<string, string> = {
+  ADMIN: 'Administrador',
+  LEADER: 'Líder',
+  MUSICIAN: 'Músico',
+  VISITOR: 'Visitante',
+  READ_ONLY: 'Somente leitura'
+}
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
 export function App() {
@@ -68,10 +77,19 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
     }
   }, [user, activeMinistry])
 
-  function onAuthenticated(result: AuthResponse, credential: string) {
+  function onAuthenticated(
+    result: AuthResponse,
+    credential: string,
+    preferredMinistryId?: string
+  ) {
     setGoogleCredential(credential)
     setUser(result.user)
-    setActiveMinistry(result.user.memberships[0]?.ministryId ?? '')
+    const preferred = result.user.memberships.find(
+      membership => membership.ministryId === preferredMinistryId
+    )
+    setActiveMinistry(
+      preferred?.ministryId ?? result.user.memberships[0]?.ministryId ?? ''
+    )
   }
 
   function signOut() {
@@ -90,6 +108,15 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
   const selectedMinistry = user.memberships.find(
     membership => membership.ministryId === activeMinistry
   )
+  const canReadMembers =
+    selectedMinistry?.status === 'ACTIVE' &&
+    selectedMinistry.role !== 'READ_ONLY'
+  const canReadSongs =
+    selectedMinistry?.status === 'ACTIVE' &&
+    selectedMinistry.role !== 'READ_ONLY'
+  const canWriteSongs =
+    selectedMinistry?.status === 'ACTIVE' &&
+    ['ADMIN', 'LEADER'].includes(selectedMinistry.role)
 
   return (
     <div className="app-shell">
@@ -103,9 +130,9 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
           </span>
         </a>
         <div className="workspace-switch">
-          <span className="workspace-caption">MINISTÉRIO ATIVO</span>
+          <span className="workspace-caption">EQUIPE ATIVA</span>
           <select
-            aria-label="Selecionar ministério"
+            aria-label="Selecionar equipe"
             value={activeMinistry}
             onChange={event => setActiveMinistry(event.target.value)}
           >
@@ -121,17 +148,21 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
             <CalendarDays size={18} />
             Agenda
           </NavLink>
-          <NavLink to="/songs">
-            <Music2 size={18} />
-            Repertório
-          </NavLink>
-          <NavLink to="/members">
-            <UsersRound size={18} />
-            Membros
-          </NavLink>
+          {canReadSongs && (
+            <NavLink to="/songs">
+              <Music2 size={18} />
+              Repertório
+            </NavLink>
+          )}
+          {canReadMembers && (
+            <NavLink to="/members">
+              <UsersRound size={18} />
+              Membros
+            </NavLink>
+          )}
           <NavLink to="/ministries">
             <LayoutGrid size={18} />
-            Ministérios
+            Equipes
           </NavLink>
         </nav>
         <div className="sidebar-bottom">
@@ -146,7 +177,11 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
             </span>
             <span>
               <strong>{user.name}</strong>
-              <small>{selectedMinistry?.role ?? 'Membro'}</small>
+              <small>
+                {selectedMinistry?.status === 'PENDING'
+                  ? 'Aguardando aprovação'
+                  : (roleLabel[selectedMinistry?.role ?? ''] ?? 'Membro')}
+              </small>
             </span>
             <button
               className="icon-button"
@@ -172,7 +207,7 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
             </span>
           </a>
           <select
-            aria-label="Selecionar ministério"
+            aria-label="Selecionar equipe"
             value={activeMinistry}
             onChange={event => setActiveMinistry(event.target.value)}
           >
@@ -183,10 +218,19 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
             ))}
           </select>
         </header>
+        {selectedMinistry?.status === 'PENDING' && (
+          <div className="access-pending" role="status">
+            <strong>Solicitação enviada</strong>
+            <span>
+              Você pode consultar a agenda enquanto um administrador aprova seu
+              acesso. Repertório e demais recursos ficam indisponíveis até lá.
+            </span>
+          </div>
+        )}
         {!selectedMinistry ? (
           <div className="page-content">
             <p className="notice">
-              Sua conta ainda não está vinculada a um ministério.
+              Sua conta ainda não está vinculada a uma equipe.
             </p>
           </div>
         ) : (
@@ -203,19 +247,29 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
             <Route
               path="/songs"
               element={
-                <SongsPage
-                  token={googleCredential}
-                  ministryId={activeMinistry}
-                />
+                canReadSongs ? (
+                  <SongsPage
+                    token={googleCredential}
+                    ministryId={activeMinistry}
+                    canWrite={canWriteSongs}
+                  />
+                ) : (
+                  <Navigate to="/events" replace />
+                )
               }
             />
             <Route
               path="/members"
               element={
-                <MembersPage
-                  token={googleCredential}
-                  ministryId={activeMinistry}
-                />
+                canReadMembers ? (
+                  <MembersPage
+                    token={googleCredential}
+                    ministryId={activeMinistry}
+                    canManage={selectedMinistry.role === 'ADMIN'}
+                  />
+                ) : (
+                  <Navigate to="/events" replace />
+                )
               }
             />
             <Route
@@ -231,7 +285,7 @@ function Workspace({ googleEnabled }: { googleEnabled: boolean }) {
           </Routes>
         )}
         <footer className="page-footer">
-          IBNJS Worship <span>•</span> Gestão de ministérios
+          IBNJS Worship <span>•</span> Gestão de equipes
         </footer>
       </main>
     </div>
@@ -242,13 +296,35 @@ function AuthPage({
   onAuthenticated,
   googleEnabled
 }: {
-  onAuthenticated: (result: AuthResponse, credential: string) => void
+  onAuthenticated: (
+    result: AuthResponse,
+    credential: string,
+    preferredMinistryId?: string
+  ) => void
   googleEnabled: boolean
 }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [mode, setMode] = useState<'login' | 'register' | 'join'>('login')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [ministryName, setMinistryName] = useState('')
+  const [ministryId, setMinistryId] = useState('')
+  const [ministries, setMinistries] = useState<PublicMinistry[]>([])
+  const [ministriesLoading, setMinistriesLoading] = useState(false)
+
+  useEffect(() => {
+    if (mode !== 'join') return
+    setMinistriesLoading(true)
+    apiRequest<PublicMinistry[]>('/ministries/public')
+      .then(setMinistries)
+      .catch(cause =>
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : 'Não foi possível carregar as equipes.'
+        )
+      )
+      .finally(() => setMinistriesLoading(false))
+  }, [mode])
 
   async function signInWithGoogle(credential?: string) {
     if (!credential) {
@@ -256,7 +332,11 @@ function AuthPage({
       return
     }
     if (mode === 'register' && ministryName.trim().length < 2) {
-      setError('Informe o nome do ministério para criar sua conta.')
+      setError('Informe o nome da equipe para criar sua conta.')
+      return
+    }
+    if (mode === 'join' && !ministryId) {
+      setError('Selecione a equipe da qual deseja participar.')
       return
     }
     setBusy(true)
@@ -266,10 +346,15 @@ function AuthPage({
         method: 'POST',
         body: {
           credential,
-          ...(mode === 'register' ? { ministryName: ministryName.trim() } : {})
+          ...(mode === 'register' ? { ministryName: ministryName.trim() } : {}),
+          ...(mode === 'join' ? { ministryId } : {})
         }
       })
-      onAuthenticated(result, credential)
+      onAuthenticated(
+        result,
+        credential,
+        mode === 'join' ? ministryId : undefined
+      )
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -296,7 +381,9 @@ function AuthPage({
         <h1>
           {mode === 'login'
             ? 'Bom ter você de volta.'
-            : 'Comece pelo seu ministério.'}
+            : mode === 'join'
+              ? 'Peça acesso à sua equipe.'
+              : 'Comece pela sua equipe.'}
         </h1>
         <p className="subtitle">Escalas, repertório e equipe em sintonia.</p>
         <div className="auth-tabs" role="tablist" aria-label="Acesso">
@@ -320,13 +407,24 @@ function AuthPage({
               setError('')
             }}
           >
-            Criar ministério
+            Criar equipe
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'join'}
+            onClick={() => {
+              setMode('join')
+              setError('')
+            }}
+          >
+            Solicitar acesso
           </button>
         </div>
         {mode === 'register' && (
           <div className="auth-form">
             <label>
-              Nome do ministério
+              Nome da equipe
               <input
                 name="ministryName"
                 minLength={2}
@@ -337,6 +435,34 @@ function AuthPage({
                 required
               />
             </label>
+          </div>
+        )}
+        {mode === 'join' && (
+          <div className="auth-form">
+            <label>
+              Equipe
+              <select
+                value={ministryId}
+                onChange={event => setMinistryId(event.target.value)}
+                required
+              >
+                <option value="">
+                  {ministriesLoading
+                    ? 'Carregando equipes...'
+                    : 'Selecione uma equipe'}
+                </option>
+                {ministries.map(ministry => (
+                  <option key={ministry.id} value={ministry.id}>
+                    {ministry.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!ministriesLoading && ministries.length === 0 && (
+              <small className="form-hint">
+                Nenhuma equipe disponível no momento.
+              </small>
+            )}
           </div>
         )}
         <div className="google-auth">
@@ -372,7 +498,7 @@ function AuthPage({
           {busy && <p className="google-config-note">Validando conta...</p>}
         </div>
         <p className="auth-footnote">
-          Acesso por ministério com permissões específicas para cada integrante.
+          Acesso por equipe com permissões específicas para cada integrante.
         </p>
       </section>
       <aside className="auth-art" aria-label="IBNJS Worship">

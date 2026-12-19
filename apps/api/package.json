@@ -12,6 +12,7 @@
     "prisma:migrate:deploy": "prisma migrate deploy"
   },
   "dependencies": {
+    "@fastify/multipart": "^9.0.3",
     "@fastify/cors": "^10.0.2",
     "@ibnjs-worship/shared": "workspace:*",
     "@prisma/client": "^6.3.1",

@@ -1,6 +1,6 @@
 # IBNJS Worship
 
-Monorepo pnpm para gestão de ministérios, integrantes, repertório, escalas e cultos.
+Monorepo pnpm para gestão de equipes, integrantes, repertório, escalas e cultos.
 
 ## Deploy e CI
 
@@ -25,7 +25,7 @@ O ambiente local não é necessário para build ou deploy. Para desenvolvimento,
 
 O login usa Google Identity Services e não exige um provedor pago. No Google Cloud Console, crie um OAuth Client ID do tipo **Web application** e adicione as origens JavaScript autorizadas da web em produção e `http://localhost:5173` para desenvolvimento. Use o mesmo Client ID em `GOOGLE_CLIENT_ID` na API e `VITE_GOOGLE_CLIENT_ID` na web; o Client ID é público, não é uma chave secreta. Configure a tela de consentimento OAuth e publique o app conforme a política de acesso escolhida.
 
-Usuários existentes podem vincular a conta Google pelo mesmo e-mail verificado. No primeiro acesso, selecione **Criar ministério**, informe o nome do ministério e continue com Google; a conta será criada como administradora. Aplique as migrations `20261219010000_google_auth` e `20261219020000_google_only_auth` pelo workflow manual **Database migrations** antes de habilitar o login em produção.
+Usuários existentes podem vincular a conta Google pelo mesmo e-mail verificado. No primeiro acesso, **Criar equipe** cria uma equipe com papel de administrador; **Solicitar acesso** cria uma associação pendente na equipe escolhida com papel somente leitura. Enquanto pendente, a pessoa pode consultar a agenda, sem ver setlist/repertório. Um administrador pode aprovar como músico, bloquear ou remover a associação. Aplique também a migration `20261219030000_membership_access_and_song_files` pelo workflow manual **Database migrations**.
 
 O ID token Google fica somente em memória enquanto a aba está aberta e é validado pela API em cada requisição. Senhas não são coletadas nem armazenadas; tokens não são gravados no banco, `localStorage`, `sessionStorage` ou cookies. Ao recarregar ou fechar a aba, a pessoa precisa autenticar novamente. O banco conserva apenas o ID Google (`sub`), nome e e-mail necessários para identificar a conta.
 
@@ -35,4 +35,4 @@ O ID token Google fica somente em memória enquanto a aba está aberta e é vali
 - `apps/web`: React, Vite e telas por funcionalidade.
 - `packages/shared`: schemas Zod e tipos usados pela API e web.
 
-O primeiro acesso com Google pode criar o ministério e concede papel de administrador. Chamadas protegidas enviam o ID token Google como Bearer e o ministério ativo em `x-ministry-id`; a API verifica a identidade, associação e permissão em cada requisição. Verifique a disponibilidade da API em `/api/health` antes de testar o login.
+O primeiro acesso com Google pode criar uma equipe e conceder papel de administrador. Chamadas protegidas enviam o ID token Google como Bearer e a equipe ativa em `x-ministry-id`; a API verifica identidade, estado da associação e permissão em cada requisição. Arquivos de cifra/partitura PDF, DOC e DOCX são armazenados no Postgres com limite de 3 MB por arquivo; planeje a cota do banco de acordo com o uso. Verifique a disponibilidade da API em `/api/health` antes de testar o login.
