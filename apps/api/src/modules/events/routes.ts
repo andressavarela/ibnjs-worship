@@ -73,4 +73,87 @@ export async function eventRoutes(app: FastifyInstance) {
     });
     return reply.code(201).send(event);
   });
+
+  app.put('/:id', { preHandler: [authenticate, requireMinistry('events:write')] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const input = createEventSchema.parse(request.body);
+    const ministryId = ministryIdFrom(request);
+
+    const currentEvent = await prisma.event.findFirst({
+      where: { id, ministryId },
+      include: {
+        assignments: {
+          include: { membership: true, skill: true },
+        },
+      },
+    });
+    if (!currentEvent) {
+      return reply.code(404).send({ error: 'Evento não encontrado nesta equipe.' });
+    }
+
+    const [songs, members] = await Promise.all([
+      prisma.song.findMany({
+        where: { id: { in: input.songIds }, ministryId },
+        select: { id: true },
+      }),
+      prisma.ministryMembership.findMany({
+        where: {
+          id: { in: input.memberIds },
+          ministryId,
+          status: 'ACTIVE',
+          role: { not: 'READ_ONLY' },
+        },
+        select: { id: true, skills: { select: { skillId: true } } },
+      }),
+    ]);
+
+    if (songs.length !== input.songIds.length) {
+      return reply.code(400).send({ error: 'Uma ou mais músicas não pertencem a esta equipe.' });
+    }
+    if (members.length !== input.memberIds.length) {
+      return reply.code(400).send({ error: 'Selecione somente integrantes ativos desta equipe.' });
+    }
+
+    // Mantém o status de confirmação e a habilidade dos participantes que continuam escalados.
+    const previousAssignments = new Map(
+      currentEvent.assignments.map(assignment => [assignment.membership.id, assignment]),
+    );
+
+    const updatedEvent = await prisma.event.update({
+      where: { id },
+      data: {
+        title: input.title,
+        startsAt: new Date(input.startsAt),
+        location: input.location ?? '',
+        status: input.status,
+        setlist: {
+          deleteMany: {},
+          create: input.songIds.map((songId, index) => ({
+            position: index + 1,
+            song: { connect: { id: songId } },
+          })),
+        },
+        assignments: {
+          deleteMany: {},
+          create: members.map(member => {
+            const previous = previousAssignments.get(member.id);
+            const skillId = previous?.skill?.id ?? member.skills[0]?.skillId;
+            return {
+              status: previous?.status ?? 'PENDING',
+              membership: { connect: { id: member.id } },
+              ...(skillId ? { skill: { connect: { id: skillId } } } : {}),
+            };
+          }),
+        },
+      },
+      include: {
+        setlist: { include: { song: true }, orderBy: { position: 'asc' } },
+        assignments: { include: { membership: { include: { user: true } }, skill: true } },
+        schedule: { orderBy: { position: 'asc' } },
+      },
+    });
+
+    return reply.send(updatedEvent);
+  });
+
 }

@@ -3,8 +3,8 @@ import {
   Clock3,
   MapPin,
   Music2,
+  Pencil,
   Plus,
-  UsersRound,
   X
 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -21,11 +21,11 @@ type EventRecord = {
     id: string
     status: 'CONFIRMED' | 'PENDING' | 'DECLINED'
     skill: { name: string } | null
-    membership: { user: { name: string } }
+    membership: { id: string; user: { name: string } }
   }[]
   setlist: {
     id: string
-    song: { title: string; key: string | null; bpm: number | null }
+    song: { id: string; title: string; key: string | null; bpm: number | null }
   }[]
   schedule: { id: string; title: string; startsAt: string | null }[]
 }
@@ -92,6 +92,7 @@ export function EventsPage({
 }) {
   const [refreshKey, setRefreshKey] = useState(0)
   const [createOpen, setCreateOpen] = useState(false)
+  const [editingEvent, setEditingEvent] = useState<EventRecord | null>(null)
   const [saving, setSaving] = useState(false)
   const [createError, setCreateError] = useState('')
   const [optionsError, setOptionsError] = useState('')
@@ -154,8 +155,44 @@ export function EventsPage({
   }, [canWrite, createOpen, token, ministryId])
 
   useEffect(() => {
-    if (!titleEdited) setEventTitle(suggestedEventTitle(selectedDate))
-  }, [selectedDate, titleEdited])
+    if (!titleEdited && !editingEvent)
+      setEventTitle(suggestedEventTitle(selectedDate))
+  }, [selectedDate, titleEdited, editingEvent])
+
+  function openCreateEvent() {
+    setEditingEvent(null)
+    setSelectedDate(localDateInputValue(new Date()))
+    setSelectedTime('19:00')
+    setEventTitle(suggestedEventTitle(localDateInputValue(new Date())))
+    setTitleEdited(false)
+    setLocation('')
+    setSelectedSongIds([])
+    setSelectedMemberIds([])
+    setCreateError('')
+    setCreateOpen(true)
+  }
+
+  function openEditEvent(event: EventRecord) {
+    const startsAt = new Date(event.startsAt)
+    setEditingEvent(event)
+    setSelectedDate(localDateInputValue(startsAt))
+    setSelectedTime(
+      `${String(startsAt.getHours()).padStart(2, '0')}:${String(startsAt.getMinutes()).padStart(2, '0')}`
+    )
+    setEventTitle(event.title)
+    setTitleEdited(true)
+    setLocation(event.location ?? '')
+    setSelectedSongIds(event.setlist.map(item => item.song.id))
+    setSelectedMemberIds(event.assignments.map(item => item.membership.id))
+    setCreateError('')
+    setCreateOpen(true)
+  }
+
+  function closeEventDialog() {
+    if (saving) return
+    setCreateOpen(false)
+    setEditingEvent(null)
+  }
 
   function toggleSelection(
     id: string,
@@ -173,21 +210,23 @@ export function EventsPage({
     event.preventDefault()
     setSaving(true)
     setCreateError('')
+    const isEditing = editingEvent !== null
     try {
-      await apiRequest('/events', {
-        method: 'POST',
+      await apiRequest(isEditing ? `/events/${editingEvent.id}` : '/events', {
+        method: isEditing ? 'PUT' : 'POST',
         token,
         ministryId,
         body: {
           title: eventTitle.trim(),
           startsAt: localDateTimeToIso(selectedDate, selectedTime),
           ...(location.trim() ? { location: location.trim() } : {}),
-          status: 'PUBLISHED',
+          status: editingEvent?.status ?? 'PUBLISHED',
           songIds: selectedSongIds,
           memberIds: selectedMemberIds
         }
       })
       setCreateOpen(false)
+      setEditingEvent(null)
       setSelectedSongIds([])
       setSelectedMemberIds([])
       setLocation('')
@@ -197,7 +236,9 @@ export function EventsPage({
       setCreateError(
         cause instanceof Error
           ? cause.message
-          : 'Não foi possível criar o evento.'
+          : isEditing
+            ? 'Não foi possível atualizar o evento.'
+            : 'Não foi possível criar o evento.'
       )
     } finally {
       setSaving(false)
@@ -216,7 +257,7 @@ export function EventsPage({
           <button
             className="primary-button event-create-button"
             type="button"
-            onClick={() => setCreateOpen(true)}
+            onClick={openCreateEvent}
           >
             <Plus size={16} />
             Criar evento
@@ -231,7 +272,7 @@ export function EventsPage({
           className="event-dialog-backdrop"
           role="presentation"
           onMouseDown={event => {
-            if (event.currentTarget === event.target) setCreateOpen(false)
+            if (event.currentTarget === event.target) closeEventDialog()
           }}
         >
           <section
@@ -242,14 +283,18 @@ export function EventsPage({
           >
             <header className="event-create-header">
               <div>
-                <p className="eyebrow">Nova programação</p>
-                <h2 id="event-create-title">Criar evento</h2>
+                <p className="eyebrow">
+                  {editingEvent ? 'Editar programação' : 'Nova programação'}
+                </p>
+                <h2 id="event-create-title">
+                  {editingEvent ? 'Editar evento' : 'Criar evento'}
+                </h2>
               </div>
               <button
                 className="icon-button event-close-button"
                 type="button"
                 aria-label="Fechar"
-                onClick={() => setCreateOpen(false)}
+                onClick={closeEventDialog}
               >
                 <X size={18} />
               </button>
@@ -384,14 +429,15 @@ export function EventsPage({
                 <button
                   className="primary-button"
                   type="submit"
-                  disabled={
-                    saving ||
-                    optionsLoading ||
-                    !songOptions.length ||
-                    !memberOptions.length
-                  }
+                  disabled={saving || optionsLoading}
                 >
-                  {saving ? 'Criando...' : 'Criar evento'}
+                  {saving
+                    ? editingEvent
+                      ? 'Salvando...'
+                      : 'Criando...'
+                    : editingEvent
+                      ? 'Salvar alterações'
+                      : 'Criar evento'}
                 </button>
               </footer>
             </form>
@@ -426,6 +472,17 @@ export function EventsPage({
               <div className="event-main">
                 <div className="event-title-line">
                   <h2>{event.title}</h2>
+                  {canWrite && (
+                    <button
+                      className="icon-button"
+                      type="button"
+                      aria-label={`Editar ${event.title}`}
+                      title="Editar evento"
+                      onClick={() => openEditEvent(event)}
+                    >
+                      <Pencil size={15} />
+                    </button>
+                  )}
                   <span className={`tag status-${event.status.toLowerCase()}`}>
                     {statusLabel[event.status]}
                   </span>
