@@ -156,4 +156,20 @@ export async function eventRoutes(app: FastifyInstance) {
     return reply.send(updatedEvent);
   });
 
+  app.delete('/:id', { preHandler: [authenticate, requireMinistry('events:write')] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const ministryId = ministryIdFrom(request);
+
+    const currentEvent = await prisma.event.findFirst({
+      where: { id, ministryId },
+      select: { id: true },
+    });
+    if (!currentEvent) {
+      return reply.code(404).send({ error: 'Evento não encontrado nesta equipe.' });
+    }
+
+    await prisma.event.delete({ where: { id: currentEvent.id } });
+    return reply.send({ success: true });
+  });
+
 }

@@ -4,6 +4,7 @@ import {
   MapPin,
   Music2,
   Pencil,
+  Trash2,
   Plus,
   X
 } from 'lucide-react'
@@ -94,6 +95,8 @@ export function EventsPage({
   const [createOpen, setCreateOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState<EventRecord | null>(null)
   const [saving, setSaving] = useState(false)
+  const [deletingEventId, setDeletingEventId] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState('')
   const [createError, setCreateError] = useState('')
   const [optionsError, setOptionsError] = useState('')
   const [optionsLoading, setOptionsLoading] = useState(false)
@@ -204,6 +207,32 @@ export function EventsPage({
         ? selected.filter(value => value !== id)
         : [...selected, id]
     )
+  }
+
+  async function deleteEvent(event: EventRecord) {
+    const confirmed = window.confirm(
+      `Tem certeza de que deseja apagar o evento "${event.title}"? Essa ação não pode ser desfeita.`
+    )
+    if (!confirmed) return
+
+    setDeletingEventId(event.id)
+    setDeleteError('')
+    try {
+      await apiRequest(`/events/${event.id}`, {
+        method: 'DELETE',
+        token,
+        ministryId
+      })
+      setRefreshKey(value => value + 1)
+    } catch (cause) {
+      setDeleteError(
+        cause instanceof Error
+          ? cause.message
+          : 'Não foi possível apagar o evento.'
+      )
+    } finally {
+      setDeletingEventId(null)
+    }
   }
 
   async function createEvent(event: FormEvent<HTMLFormElement>) {
@@ -446,6 +475,11 @@ export function EventsPage({
       )}
       {loading && <p className="notice">Carregando agenda...</p>}
       {error && <p className="notice error">{error}</p>}
+      {deleteError && (
+        <p className="notice error" role="alert">
+          {deleteError}
+        </p>
+      )}
       {!loading && !error && !events?.length && (
         <EmptyState text="Nenhum evento cadastrado nesta equipe." />
       )}
@@ -473,15 +507,27 @@ export function EventsPage({
                 <div className="event-title-line">
                   <h2>{event.title}</h2>
                   {canWrite && (
-                    <button
-                      className="icon-button"
-                      type="button"
-                      aria-label={`Editar ${event.title}`}
-                      title="Editar evento"
-                      onClick={() => openEditEvent(event)}
-                    >
-                      <Pencil size={15} />
-                    </button>
+                    <>
+                      <button
+                        className="icon-button"
+                        type="button"
+                        aria-label={`Editar ${event.title}`}
+                        title="Editar evento"
+                        onClick={() => openEditEvent(event)}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        className="icon-button"
+                        type="button"
+                        aria-label={`Apagar ${event.title}`}
+                        title="Apagar evento"
+                        disabled={deletingEventId === event.id}
+                        onClick={() => deleteEvent(event)}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </>
                   )}
                   <span className={`tag status-${event.status.toLowerCase()}`}>
                     {statusLabel[event.status]}
